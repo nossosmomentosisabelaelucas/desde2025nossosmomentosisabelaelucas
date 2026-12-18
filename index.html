@@ -500,6 +500,40 @@ dialog form{display:flex;flex-direction:column;max-height:calc(100dvh - 30px)}
 .abshow .cbox{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
 .cbadge{position:absolute;top:12px;right:12px;background:#fff;border-radius:99px;font-style:normal;font-size:11px;font-weight:800;padding:2px 7px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 
+/* ---------- agenda ---------- */
+.agleg{margin-bottom:14px;gap:6px}
+.agleg .pill{font-size:12px}
+.agcal{background:var(--white);border-radius:var(--r);box-shadow:var(--shadow);padding:10px;overflow:hidden}
+.agcal .dow{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:6px 0 8px}
+.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cd{min-height:104px;border-radius:14px;background:var(--paper);padding:6px;text-align:left;display:flex;flex-direction:column;gap:3px;transition:background .15s;overflow:hidden}
+.cd:hover{background:var(--paper-2)}
+.cd.out{background:transparent}
+.cd.past .dn{color:var(--muted)}
+.cd .dn{font-family:var(--head);font-weight:800;font-size:15px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%}
+.cd.today .dn{background:var(--sun);color:var(--on-sun)}
+.cd.today{box-shadow:inset 0 0 0 2px var(--sun)}
+.evs{display:flex;flex-direction:column;gap:3px;min-width:0}
+.evs i{font-style:normal;display:flex;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:2px 6px;border-radius:7px;background:color-mix(in srgb,var(--k) 16%,var(--white));color:color-mix(in srgb,var(--k) 75%,#000);white-space:nowrap;overflow:hidden;min-width:0}
+.evs i.bar{background:var(--k);color:#fff}
+.evs i b{font-weight:400;flex:none}
+.evs i em{font-style:normal;font-family:var(--ui);overflow:hidden;text-overflow:ellipsis}
+.evs small{font-size:10px;font-weight:800;color:var(--muted);padding-left:4px}
+.aglist{display:flex;flex-direction:column;gap:6px}
+.agrow,.agrow2{display:flex;gap:12px;align-items:center;text-align:left;padding:8px;border-radius:14px;width:100%}
+.agrow:hover{background:var(--paper)}
+.agrow2{align-items:flex-start;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0}
+.agrow2:last-child{border-bottom:0}
+.agd{width:50px;height:50px;border-radius:14px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;background:color-mix(in srgb,var(--k) 15%,var(--white));color:color-mix(in srgb,var(--k) 80%,#000);line-height:1;font-size:22px}
+.agd b{font-family:var(--head);font-size:20px;font-weight:800}
+.agd small{font-size:10px;font-weight:800;text-transform:uppercase}
+.agt{min-width:0;display:flex;flex-direction:column}
+.agt b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agt small{color:var(--muted);font-weight:600;font-size:12px}
+@media (max-width:700px){.cd{min-height:64px;padding:4px;border-radius:10px}.cd .dn{font-size:13px;width:24px;height:24px}.evs i{padding:0;background:none!important;justify-content:center}.evs i em{display:none}.evs i b{font-size:13px}.evs{flex-direction:row;flex-wrap:wrap;gap:0}.agcal{padding:6px}.grid7{gap:3px}}
+@media (max-width:860px){.nav a[data-nav="musicas"]{display:none}}
+@media (min-width:861px){.hide-desk{display:none!important}}
+
 </style>
 </head>
 <body>
@@ -593,7 +627,7 @@ let LIB = null; let READONLY = false;
 function blankLib() { return { v: 2, theme: 'sol', couple: { names: 'Nós dois', since: '' }, entries: [], trips: [], songs: [], playlists: [], trash: [], mext: {}, dist: {}, geo: {}, updatedAt: 0 }; }
 function normLib(L) {
   const b = blankLib(); L = Object.assign(b, L || {});
-  for (const k of ['entries', 'trips', 'songs', 'playlists', 'trash']) if (!Array.isArray(L[k])) L[k] = [];
+  for (const k of ['entries', 'trips', 'songs', 'playlists', 'trash', 'events']) if (!Array.isArray(L[k])) L[k] = [];
   for (const k of ['mext', 'dist', 'geo']) if (!L[k] || typeof L[k] !== 'object') L[k] = {};
   L.couple = Object.assign({ names: 'Nós dois', since: '' }, L.couple || {});
   for (const t of L.trips) {
@@ -1059,6 +1093,153 @@ function abAddComment(el) {
 function abDelComment(el) { const L = abComments(el.dataset.ctx); const i = L.findIndex(c => c.id === el.dataset.id); if (i < 0) return; if (!el.dataset.armed) { el.dataset.armed = 1; el.textContent = 'apagar?'; return; } L.splice(i, 1); save(); const box = el.closest('.cbox'); if (el.closest('dialog')) { box.querySelector(`[data-id="${el.dataset.id}"]`).closest('.cmt').remove(); } render(); }
 
 /* =====================================================================
+   AGENDA: datas do casal, aniversários, pessoas importantes e programações
+   ===================================================================== */
+const EVK = {
+  nos: ['Nós dois', '💞', '#E2516A'],
+  niver: ['Aniversários', '🎂', '#E8913A'],
+  prog: ['Programações', '🎟️', '#5B7FD6'],
+  viagem: ['Viagens', '✈️', '#2F9C86'],
+  lembrete: ['Lembretes', '📌', '#8A7F99'],
+};
+const EV_ICONS = ['🎟️', '🎭', '🎬', '🎤', '🍽️', '⚽', '⛪', '🎉', '💐', '🏖️', '🩺', '📌'];
+const isoAdd = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); return iso(d); };
+const validISO = s => { const d = toDate(s); return d && iso(d) === s; };
+
+/* todas as ocorrências entre from e to (inclusive), já com repetições */
+function agendaOcc(from, to) {
+  const out = []; const C = LIB.couple || {}; const [A, B] = coupleNames();
+  const add = (date, o) => { if (date >= from && date <= to) out.push({ date, ...o }); };
+  const y0 = +from.slice(0, 4), y1 = +to.slice(0, 4);
+  const yearly = (base, fn) => { if (!base) return; for (let y = y0; y <= y1; y++) { let d = `${y}-${base.slice(5)}`; if (!validISO(d)) d = `${y}-02-28`; if (d >= base) fn(d, y - +base.slice(0, 4)); } };
+  const monthly = (base, fn) => { if (!base) return; const b = toDate(base); const f = toDate(from); let y = f.getFullYear(), m = f.getMonth() - 1; const lim = toDate(to);
+    for (let k = 0; k < 400; k++) { m++; if (m > 11) { m = 0; y++; } const last = new Date(y, m + 1, 0).getDate(); const d = new Date(y, m, Math.min(b.getDate(), last)); if (d > lim) break; const n = (y - b.getFullYear()) * 12 + m - b.getMonth(); if (n > 0) fn(iso(d), n); } };
+  yearly(C.since, (d, n) => add(d, { kind: 'nos', icon: '💞', title: n ? `${plural(n, 'ano', 'anos')} juntos` : 'O dia em que ficamos juntos', auto: 1 }));
+  const sameDay = C.proposal && C.dating && C.proposal.slice(5) === C.dating.slice(5);
+  yearly(C.proposal, (d, n) => add(d, { kind: 'nos', icon: '💍', title: n ? (sameDay ? `${plural(n, 'ano', 'anos')} de namoro` : `${plural(n, 'ano', 'anos')} do pedido de namoro`) : 'O pedido de namoro', auto: 1 }));
+  monthly(C.dating, (d, n) => { if (n % 12 === 0 && sameDay) return; add(d, { kind: 'nos', icon: n % 12 ? '🌹' : '💍', title: n % 12 ? `${n} ${n === 1 ? 'mês' : 'meses'} de namoro` : `${plural(n / 12, 'ano', 'anos')} de namoro`, auto: 1 }); });
+  yearly(C.bdA, (d, n) => add(d, { kind: 'niver', icon: '🎂', title: `Aniversário de ${A}`, sub: `${n} anos`, auto: 1 }));
+  yearly(C.bdB, (d, n) => add(d, { kind: 'niver', icon: '🎂', title: `Aniversário de ${B}`, sub: `${n} anos`, auto: 1 }));
+  for (const e of LIB.events || []) {
+    const o = { kind: e.kind || 'prog', icon: e.icon || EVK[e.kind || 'prog'][1], title: e.title, time: e.time || '', ref: e };
+    if (e.repeat === 'yearly') yearly(e.date, (d, n) => add(d, { ...o, sub: e.kind === 'niver' && !e.noYear && n > 0 ? `${n} anos` : (e.kind !== 'niver' && n > 0 ? `${plural(n, 'ano', 'anos')}` : '') }));
+    else if (e.repeat === 'monthly') { add(e.date, o); monthly(e.date, d => add(d, o)); }
+    else if (e.end && e.end > e.date) { for (let d = e.date, i = 0; d <= e.end && i < 60; d = isoAdd(d, 1), i++) add(d, { ...o, first: d === e.date, multi: true }); }
+    else add(e.date, o);
+  }
+  for (const t of LIB.trips) { const [a, b] = tripRange(t); if (!a) continue; for (let d = a, i = 0; d <= (b || a) && i < 60; d = isoAdd(d, 1), i++) add(d, { kind: 'viagem', icon: '✈️', title: t.title, href: '#/viagem/' + t.id, first: d === a, multi: true, sub: d === a ? 'começa a viagem' : (d === b ? 'último dia' : '') }); }
+  return out.sort((x, y) => (x.date + (x.time || '99')).localeCompare(y.date + (y.time || '99')));
+}
+
+/* o que vem por aí (Início) e marcações do Diário usam a mesma agenda */
+function specialDates(from = todayISO()) {
+  const seen = new Set(); const out = [];
+  for (const o of agendaOcc(from, isoAdd(from, 400))) {
+    if (o.kind === 'viagem' && !o.first) continue; if (o.multi && !o.first) continue;
+    const key = o.icon === '🌹' ? 'mesversario' : o.kind + o.title; if (seen.has(key)) continue; seen.add(key);
+    out.push({ ...o, label: o.title + (o.sub ? ' · ' + o.sub : ''), inDays: daysBetween(from, o.date) });
+  }
+  return out.sort((a, b) => a.inDays - b.inDays);
+}
+function specialOn(ds) { return agendaOcc(ds, ds).filter(o => o.kind !== 'viagem').map(o => `${o.icon} ${o.title}${o.sub ? ' · ' + o.sub : ''}`); }
+
+const DOW = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+function vAgenda() {
+  const ym = /^\d{4}-\d{2}$/.test(R.a) ? R.a : todayISO().slice(0, 7);
+  const [Y, M] = ym.split('-').map(Number); const first = new Date(Y, M - 1, 1); const nDays = new Date(Y, M, 0).getDate(); const off = (first.getDay() + 6) % 7;
+  const prev = iso(new Date(Y, M - 2, 1)).slice(0, 7), next = iso(new Date(Y, M, 1)).slice(0, 7);
+  const from = `${ym}-01`, to = `${ym}-${pad(nDays)}`; const occ = agendaOcc(from, to); const by = {}; occ.forEach(o => (by[o.date] = by[o.date] || []).push(o));
+  const td = todayISO(); const hid = R.hide || {};
+  const cells = []; for (let i = 0; i < off; i++) cells.push('<div class="cd out"></div>');
+  for (let d = 1; d <= nDays; d++) { const ds = `${ym}-${pad(d)}`; const evs = (by[ds] || []).filter(o => !hid[o.kind]);
+    cells.push(`<button class="cd ${ds === td ? 'today' : ''} ${ds < td ? 'past' : ''} ${evs.length ? 'has' : ''}" data-act="agday" data-date="${ds}"><span class="dn">${d}</span><span class="evs">${evs.slice(0, 3).map(o => `<i style="--k:${EVK[o.kind][2]}" class="${o.multi ? 'bar' : ''}"><b>${o.icon}</b><em>${esc(o.title)}</em></i>`).join('')}${evs.length > 3 ? `<small>+${evs.length - 3}</small>` : ''}</span></button>`); }
+  while (cells.length % 7) cells.push('<div class="cd out"></div>');
+  const list = occ.filter(o => !hid[o.kind] && !(o.multi && !o.first));
+  const upcoming = specialDates().filter(o => o.inDays > 0 && o.date > to).slice(0, 6);
+  return `<div class="wrap">
+  <div class="sec"><div><span class="eyebrow">Agenda</span><h2>${MESES[M - 1][0].toUpperCase() + MESES[M - 1].slice(1)} <span class="serif" style="color:var(--muted)">${Y}</span></h2></div><span class="sp"></span>
+    <a class="pill" href="#/agenda/${prev}" aria-label="Mês anterior">‹</a>${ym !== td.slice(0, 7) ? `<a class="pill" href="#/agenda">hoje</a>` : ''}<a class="pill" href="#/agenda/${next}" aria-label="Próximo mês">›</a>
+    <button class="btn primary edit-only" data-act="agnew">${IC.plus} Nova data</button></div>
+  <div class="row agleg">${Object.entries(EVK).map(([k, [n, ic, c]]) => `<button class="pill ${hid[k] ? '' : 'on'}" style="${hid[k] ? '' : `background:${c};color:#fff`}" data-act="aghide" data-k="${k}">${ic} ${n}</button>`).join('')}</div>
+  <div class="agcal"><div class="dow">${DOW.map(d => `<span>${d}</span>`).join('')}</div><div class="grid7">${cells.join('')}</div></div>
+  <div class="grid g2" style="margin-top:26px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+    <div class="card"><h3 style="font-size:22px;margin-bottom:12px">Neste mês</h3>${list.length ? `<div class="aglist">${list.map(agRow).join('')}</div>` : '<p class="muted">Nada marcado neste mês.</p>'}</div>
+    <div class="card"><h3 style="font-size:22px;margin-bottom:12px">Depois</h3>${upcoming.length ? `<div class="aglist">${upcoming.map(agRow).join('')}</div>` : '<p class="muted">Nada mais à frente.</p>'}
+      <div class="row" style="margin-top:16px"><button class="btn" data-act="agics">${IC.cal} Levar para o calendário do celular</button></div></div>
+  </div></div>`;
+}
+function agRow(o) {
+  const n = daysBetween(todayISO(), o.date); const dt = toDate(o.date);
+  return `<button class="agrow" ${o.ref ? `data-act="agedit" data-id="${o.ref.id}"` : o.href ? `data-act="aggo" data-href="${o.href}"` : `data-act="agday" data-date="${o.date}"`}><span class="agd" style="--k:${EVK[o.kind][2]}"><b>${dt.getDate()}</b><small>${MESES[dt.getMonth()].slice(0, 3)}</small></span><span class="agt"><b>${o.icon} ${esc(o.title)}</b><small>${[o.sub, o.time, o.ref && o.ref.place && o.ref.place.label.split(',')[0], n === 0 ? 'hoje' : n === 1 ? 'amanhã' : n > 0 ? `em ${n} dias` : n === -1 ? 'ontem' : `há ${-n} dias`].filter(Boolean).map(esc).join(' · ')}</small></span></button>`;
+}
+function agDay(ds) {
+  const occ = agendaOcc(ds, ds); const past = ds < todayISO();
+  const d = info(fmtWeek(ds).replace(/^./, c => c.toUpperCase()), occ.length ? `<div class="aglist">${occ.map(o => `<div class="agrow2"><span class="agd" style="--k:${EVK[o.kind][2]}">${o.icon}</span><div style="flex:1;min-width:0"><b>${esc(o.title)}</b>${o.sub || o.time ? `<small class="muted" style="display:block">${[o.sub, o.time].filter(Boolean).map(esc).join(' · ')}</small>` : ''}${o.ref && o.ref.note ? `<p class="small" style="margin:4px 0 0">${esc(o.ref.note)}</p>` : ''}${o.ref && o.ref.place ? `<a class="chip" href="${mapsUrl(o.ref.place)}" target="_blank" rel="noopener" style="margin-top:6px">${IC.pin} ${esc(o.ref.place.label)}</a>` : ''}
+    <div class="row" style="gap:6px;margin-top:8px">${o.ref && canEdit() ? `<button class="chip" data-agx="edit" data-id="${o.ref.id}">${IC.edit} editar</button>` : ''}${o.href ? `<a class="chip" href="${o.href}">abrir viagem</a>` : ''}${o.ref && o.ref.link ? `<a class="chip" href="${esc(o.ref.link)}" target="_blank" rel="noopener">${IC.link} link</a>` : ''}${o.ref ? `<a class="chip" href="${gcalUrl(o.ref)}" target="_blank" rel="noopener">${IC.cal} Google Agenda</a>` : ''}${past && o.kind !== 'viagem' && canEdit() ? `<button class="chip okc" data-agx="diary" data-t="${esc(o.title)}">${IC.book} guardar no diário</button>` : ''}${o.auto && canEdit() ? `<button class="chip" data-agx="couple">${IC.edit} datas do casal</button>` : ''}</div></div></div>`).join('')}</div>` : `<p class="muted">Nada marcado neste dia.</p>`,
+    canEdit() ? [{ label: `${IC.plus} Nova data neste dia`, cls: 'primary', fn: dlg => { dlg.close(); editEvent(null, { date: ds }); } }] : []);
+  d.addEventListener('click', e => { const b = e.target.closest('[data-agx]'); if (!b) return; d.close(); const x = b.dataset.agx;
+    if (x === 'edit') editEvent((LIB.events || []).find(v => v.id === b.dataset.id)); else if (x === 'couple') editCouple();
+    else if (x === 'diary') { const o = occ.find(v => v.title === b.dataset.t); editEntry(null, { date: ds, time: (o && o.time) || '', title: b.dataset.t, place: o && o.ref && o.ref.place ? { ...o.ref.place } : null }); } });
+}
+function editEvent(e, preset) {
+  const isNew = !e; LIB.events = LIB.events || [];
+  e = e || { id: uid('ev'), title: '', kind: 'prog', icon: '', date: todayISO(), end: '', time: '', repeat: '', noYear: false, place: null, link: '', note: '', ...(preset || {}) };
+  form({ title: isNew ? 'Nova data' : 'Editar data', data: { ...e, repeat: e.repeat || '' }, fields: [
+    { k: 'kind', label: 'Tipo', type: 'opts', options: Object.entries(EVK).filter(([k]) => k !== 'viagem').map(([k, [n, ic]]) => [k, `${ic} ${n}`]), def: 'prog' },
+    { k: 'title', label: 'O quê', ph: 'ex.: Teatro "O Fantasma da Ópera", Aniversário da Ana Cristina…' },
+    { type: 'row', fields: [{ k: 'date', label: 'Dia', type: 'date' }, { k: 'time', label: 'Horário', type: 'time' }] },
+    { type: 'row', fields: [{ k: 'repeat', label: 'Repete', type: 'select', options: [['', 'Não repete'], ['yearly', 'Todo ano'], ['monthly', 'Todo mês']] }, { k: 'end', label: 'Até (se durar vários dias)', type: 'date' }] },
+    { k: 'noYear', label: 'Aniversário: não sei o ano de nascimento (não mostra a idade)', type: 'check' },
+    { k: 'icon', label: 'Ícone', type: 'opts', options: EV_ICONS.map(i => [i, i]) },
+    { k: 'place', label: 'Onde', type: 'place' },
+    { k: 'link', label: 'Link (ingresso, reserva, evento)', type: 'url', ph: 'https://' },
+    { k: 'note', label: 'Anotações', type: 'textarea', rows: 2, ph: 'assentos, o que levar, presente…' },
+  ], extra: isNew ? [] : [{ label: `${IC.cal} Google Agenda`, fn: () => window.open(gcalUrl(e), '_blank', 'noopener') }],
+  onSave: o => {
+    if (!o.title) { toast('Escreva o que é'); return false; } if (!o.date) { toast('Escolha o dia'); return false; }
+    if (o.kind === 'niver' && !o.repeat) o.repeat = 'yearly';
+    if (o.end && o.end <= o.date) o.end = '';
+    Object.assign(e, o); if (isNew) LIB.events.push(e); save(); render(); fillCoords(e.place); toast(isNew ? 'Data guardada na agenda' : 'Data atualizada');
+  }, onDelete: isNew ? null : () => { toTrash('event', e.title, e); LIB.events = LIB.events.filter(x => x !== e); save(); render(); } });
+}
+
+/* ---------- levar para o Google Agenda / calendário do celular ---------- */
+const ymd = s => s.replace(/-/g, '');
+function gcalUrl(e) {
+  const p = new URLSearchParams({ action: 'TEMPLATE', text: e.title, ctz: 'America/Sao_Paulo' });
+  if (e.time) { const [h, m] = e.time.split(':'); const end = new Date(+e.date.slice(0, 4), +e.date.slice(5, 7) - 1, +e.date.slice(8), +h + 2, +m); p.set('dates', `${ymd(e.date)}T${h}${m}00/${ymd(iso(end))}T${pad(end.getHours())}${pad(end.getMinutes())}00`); }
+  else p.set('dates', `${ymd(e.date)}/${ymd(isoAdd(e.end || e.date, 1))}`);
+  if (e.repeat === 'yearly') p.set('recur', 'RRULE:FREQ=YEARLY'); if (e.repeat === 'monthly') p.set('recur', 'RRULE:FREQ=MONTHLY');
+  if (e.place) p.set('location', e.place.label); if (e.note || e.link) p.set('details', [e.note, e.link].filter(Boolean).join('\n'));
+  return 'https://calendar.google.com/calendar/render?' + p.toString();
+}
+function makeIcs() {
+  const C = LIB.couple || {}; const [A, B] = coupleNames(); const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nossas memorias//PT-BR', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Nossas datas', 'X-WR-TIMEZONE:America/Sao_Paulo'];
+  const icsEsc = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  const ev = (id, title, date, { time, end, rule, loc, desc, alarm = true } = {}) => {
+    L.push('BEGIN:VEVENT', `UID:${id}@nossas-memorias`, `DTSTAMP:${ymd(todayISO())}T000000Z`, `SUMMARY:${icsEsc(title)}`);
+    if (time) { const [h, m] = time.split(':'); L.push(`DTSTART;TZID=America/Sao_Paulo:${ymd(date)}T${h}${m}00`, `DURATION:PT2H`); }
+    else L.push(`DTSTART;VALUE=DATE:${ymd(date)}`, `DTEND;VALUE=DATE:${ymd(isoAdd(end || date, 1))}`);
+    if (rule) L.push(`RRULE:FREQ=${rule}`); if (loc) L.push(`LOCATION:${icsEsc(loc)}`); if (desc) L.push(`DESCRIPTION:${icsEsc(desc)}`);
+    if (alarm) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(title)}`, time ? 'TRIGGER:-PT3H' : 'TRIGGER:-PT15H', 'END:VALARM');
+    L.push('END:VEVENT');
+  };
+  if (C.since) ev('juntos', '💞 Aniversário de juntos', C.since, { rule: 'YEARLY' });
+  if (C.proposal) ev('pedido', C.dating && C.proposal.slice(5) === C.dating.slice(5) ? '💍 Aniversário de namoro' : '💍 Aniversário do pedido de namoro', C.proposal, { rule: 'YEARLY' });
+  if (C.dating) ev('mesversario', '🌹 Mesversário de namoro', isoAdd(C.dating, 0).replace(/^(\d{4})-(\d{2})/, (m, y, mo) => iso(new Date(+y, +mo, 1)).slice(0, 7)), { rule: 'MONTHLY' });
+  if (C.bdA) ev('niver-a', `🎂 Aniversário de ${A}`, C.bdA, { rule: 'YEARLY' });
+  if (C.bdB) ev('niver-b', `🎂 Aniversário de ${B}`, C.bdB, { rule: 'YEARLY' });
+  for (const e of LIB.events || []) ev(e.id, `${e.icon || EVK[e.kind || 'prog'][1]} ${e.title}`, e.date, { time: e.time, end: e.end, rule: e.repeat === 'yearly' ? 'YEARLY' : e.repeat === 'monthly' ? 'MONTHLY' : '', loc: e.place && e.place.label, desc: [e.note, e.link].filter(Boolean).join('\n') });
+  for (const t of LIB.trips) { const [a, b] = tripRange(t); if (a && a >= todayISO()) ev('trip-' + t.id, `✈️ ${t.title}`, a, { end: b, desc: t.sub }); }
+  L.push('END:VCALENDAR');
+  const blob = new Blob([L.join('\r\n')], { type: 'text/calendar' }); const name = 'Nossas datas.ics'; const file = new File([blob], name, { type: 'text/calendar' });
+  info('Levar para o calendário', `<p>Vou baixar o arquivo <b>Nossas datas.ics</b> com todas as datas, inclusive as que se repetem (aniversários, mesversário…), com lembrete na véspera.</p>
+  <p class="small"><b>iPhone:</b> abra o arquivo e toque em "Adicionar tudo".<br><b>Android / Google Agenda:</b> no computador, abra calendar.google.com → engrenagem → Configurações → Importar e exportar → Importar, e escolha o arquivo.</p>
+  <p class="small muted">Importe uma vez só. Se depois adicionar novas datas, use o botão "Google Agenda" na própria data, para não duplicar as antigas.</p>`,
+    [{ label: `${IC.dl} Baixar arquivo`, cls: 'primary', fn: async dlg => { dlg.close(); if (navigator.canShare && navigator.canShare({ files: [file] }) && 'ontouchstart' in window) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { } } const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); } }]);
+}
+
+/* =====================================================================
    Nossas memórias · telas
    ===================================================================== */
 const app = () => $('app');
@@ -1101,6 +1282,7 @@ function shell() {
     <a class="brand" href="#/"><span>Nossas memórias</span></a>
     <nav class="nav" aria-label="Seções">
       <a href="#/" data-nav="inicio">${IC.home}<span>Início</span></a>
+      <a href="#/agenda" data-nav="agenda">${IC.cal}<span>Agenda</span></a>
       <a href="#/diario" data-nav="diario">${IC.book}<span>Diário</span></a>
       <a href="#/viagens" data-nav="viagens">${IC.trip}<span>Viagens</span></a>
       <a href="#/album" data-nav="album">${IC.sticker}<span>Álbum</span></a>
@@ -1129,7 +1311,7 @@ function render() {
   const [, v = '', a = '', b = ''] = (location.hash || '#/').split('/');
   Object.assign(R, { view: v || 'inicio', a: decodeURIComponent(a), b });
   document.querySelectorAll('[data-nav]').forEach(x => x.classList.toggle('on', x.dataset.nav === (R.view === 'viagem' ? 'viagens' : R.view)));
-  const V = { inicio: vHome, diario: vDiario, viagens: vViagens, viagem: vViagem, fotos: vFotos, album: vAlbum, musicas: vMusicas, ajustes: vAjustes, busca: vBusca, mapa: vMapaGeral }[R.view] || vHome;
+  const V = { inicio: vHome, diario: vDiario, viagens: vViagens, viagem: vViagem, fotos: vFotos, album: vAlbum, agenda: vAgenda, musicas: vMusicas, ajustes: vAjustes, busca: vBusca, mapa: vMapaGeral }[R.view] || vHome;
   app().innerHTML = `<div class="view">${V()}</div>`;
   hydrate(); after.forEach(f => f()); after = [];
   const fab = $('fab'); const fa = fabAction(); fab.hidden = !fa || READONLY; fab.onclick = fa;
@@ -1142,6 +1324,7 @@ function fabAction() {
   if (R.view === 'musicas') return () => editSong();
   if (R.view === 'fotos') return () => pickPhotos();
   if (R.view === 'album') return () => abDraw();
+  if (R.view === 'agenda') return () => editEvent(null, /^\d{4}-\d{2}$/.test(R.a) && R.a !== todayISO().slice(0, 7) ? { date: R.a + '-01' } : undefined);
   if (R.view === 'viagem') { const t = findTrip(R.a); if (!t) return null; const tab = R.b || 'roteiro'; return { roteiro: () => editItem(t), lugares: () => editPlace(t), financeiro: () => editExpense(t), checklist: () => addCheck(t), fotos: () => pickPhotos(t) }[tab] || null; }
   if (R.view === 'inicio') return () => addMenu();
   return null;
@@ -1197,6 +1380,12 @@ async function onClick(e) {
     case 'abslot': return abSlot(D.l, +D.i);
     case 'abtroca': return abTroca(D.l);
     case 'abdraw': return abDraw();
+    case 'agday': return agDay(D.date);
+    case 'agnew': return editEvent();
+    case 'agedit': return editEvent((LIB.events || []).find(x => x.id === D.id));
+    case 'aggo': location.hash = D.href; return;
+    case 'aghide': R.hide = R.hide || {}; R.hide[D.k] = !R.hide[D.k]; return render();
+    case 'agics': return makeIcs();
     case 'abcomment': return abAddComment(el);
     case 'abcdel': return abDelComment(el);
     case 'abletter': return abLetter();
@@ -1229,23 +1418,6 @@ function allPhotos() {
   abDoneList().forEach(d => d.media.forEach(m => { if (m.kind === 'image' || m.kind === 'video') out.push({ ...m, date: d.date, src: 'Álbum A a Z', label: `${d.L} · ${abIdea(d.L, d.i).title}`, href: '#/album/' + d.L, g: 'album' }); }));
   const seen = new Set(); return out.filter(m => !seen.has(m.id) && seen.add(m.id));
 }
-/* ---------- datas especiais: juntos, namoro, mesversário e aniversários ---------- */
-function nextOcc(isoD, from = todayISO()) { const [y, m, d] = isoD.split('-').map(Number); let Y = +from.slice(0, 4); let c = `${Y}-${pad(m)}-${pad(d)}`; if (c < from) c = `${++Y}-${pad(m)}-${pad(d)}`; return { date: c, years: Y - y }; }
-function specialDates(from = todayISO()) {
-  const C = LIB.couple, [A, B] = coupleNames(), out = [];
-  if (C.since) { const o = nextOcc(C.since, from); if (o.years > 0) out.push({ ...o, kind: 'juntos', icon: '💞', label: `${plural(o.years, 'ano', 'anos')} juntos` }); }
-  if (C.dating) { const o = nextOcc(C.dating, from); if (o.years > 0) out.push({ ...o, kind: 'namoro', icon: '💍', label: `${plural(o.years, 'ano', 'anos')} de namoro` });
-    const d0 = toDate(C.dating), f = toDate(from); let y = f.getFullYear(), m = f.getMonth(); if (f.getDate() > d0.getDate()) m++; const nd = new Date(y, m, Math.min(d0.getDate(), new Date(y, m + 1, 0).getDate())); const months = (nd.getFullYear() - d0.getFullYear()) * 12 + nd.getMonth() - d0.getMonth();
-    if (months > 0 && months % 12) out.push({ date: iso(nd), years: months, kind: 'mes', icon: '🌹', label: `${months} ${months === 1 ? 'mês' : 'meses'} de namoro` }); }
-  if (C.bdA) { const o = nextOcc(C.bdA, from); out.push({ ...o, kind: 'niver', icon: '🎂', label: `Aniversário de ${A} · ${o.years} anos` }); }
-  if (C.bdB) { const o = nextOcc(C.bdB, from); out.push({ ...o, kind: 'niver', icon: '🎂', label: `Aniversário de ${B} · ${o.years} anos` }); }
-  return out.map(x => ({ ...x, inDays: daysBetween(from, x.date) })).sort((a, b) => a.inDays - b.inDays);
-}
-function specialOn(ds) { const C = LIB.couple, md = ds.slice(5), out = []; const [A, B] = coupleNames();
-  if (C.since && C.since.slice(5) === md && ds >= C.since) out.push(ds === C.since ? '💞 o dia em que ficamos juntos' : `💞 ${plural(+ds.slice(0, 4) - +C.since.slice(0, 4), 'ano', 'anos')} juntos`);
-  if (C.dating && C.dating.slice(5) === md && ds >= C.dating) out.push(ds === C.dating ? '💍 o pedido de namoro' : `💍 ${plural(+ds.slice(0, 4) - +C.dating.slice(0, 4), 'ano', 'anos')} de namoro`);
-  else if (C.dating && C.dating.slice(8) === ds.slice(8) && ds > C.dating) out.push('🌹 mesversário de namoro');
-  if (C.bdA && C.bdA.slice(5) === md) out.push(`🎂 aniversário de ${A}`); if (C.bdB && C.bdB.slice(5) === md) out.push(`🎂 aniversário de ${B}`); return out; }
 const whenTxt = n => n === 0 ? 'é hoje!' : n === 1 ? 'amanhã' : `em ${n} dias`;
 function vHome() {
   const [A, B] = coupleNames(); const photos = allPhotos().filter(m => m.kind === 'image');
@@ -1277,8 +1449,8 @@ function vHome() {
   </div></section>
   <div class="wrap">
     <div class="stats"><div><b>${LIB.entries.length}</b><span>registros</span></div><div><b>${LIB.trips.length}</b><span>${LIB.trips.length === 1 ? 'viagem' : 'viagens'}</span></div><div><b>${photos.length}</b><span>fotos</span></div><div><b>${placesVisited}</b><span>lugares</span></div>${together != null && together >= 0 ? `<div><b>${Math.floor(together / 30.44)}</b><span>meses juntos</span></div>` : ''}</div>
-    ${sp.length ? `<div class="sec"><div><span class="eyebrow">Datas especiais</span><h2>O que vem por aí</h2></div><span class="sp"></span><button class="pill edit-only" data-act="couple">${IC.edit} datas</button></div>
-    <div class="spdates">${sp.slice(0, 4).map(x => `<div class="spd ${x.inDays <= 1 ? 'soon' : ''}"><span class="ic">${x.icon}</span><b>${esc(x.label)}</b><small>${fmtDate(x.date, { day: 'numeric', month: 'long' })} · ${whenTxt(x.inDays)}</small></div>`).join('')}</div>` : ''}
+    ${sp.length ? `<div class="sec"><div><span class="eyebrow">Datas especiais</span><h2>O que vem por aí</h2></div><span class="sp"></span><a class="pill" href="#/agenda">${IC.cal} ver agenda</a></div>
+    <div class="spdates">${sp.slice(0, 6).map(x => `<div class="spd ${x.inDays <= 1 ? 'soon' : ''}"><span class="ic">${x.icon}</span><b>${esc(x.label)}</b><small>${fmtDate(x.date, { day: 'numeric', month: 'long' })}${x.time ? ' · ' + x.time : ''} · ${whenTxt(x.inDays)}</small></div>`).join('')}</div>` : ''}
     ${upHtml}
     ${(() => { const n = abDoneList().length; const tm = abDoneList().some(d => d.date && d.date.slice(0, 7) === todayISO().slice(0, 7)); return `<div class="sec"><div><span class="eyebrow">Álbum de A a Z</span><h2>${(n / AB_TOTAL * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% completo · ${n} de ${AB_TOTAL}</h2></div></div>
     <a class="card homealbum" href="#/album"><div class="abL">${(abDoneList().at(-1) || {}).L || 'A'}</div><div><b>${tm ? 'O date deste mês já está colado 💛' : `O date de ${MESES[new Date().getMonth()]} ainda está esperando`}</b><div class="abprog" style="box-shadow:none;padding:0;margin-top:6px;background:none"><div class="tr"><i style="width:${n / AB_TOTAL * 100}%"></i></div></div></div><button class="btn primary edit-only" data-act="abdraw" onclick="event.preventDefault()">🎲 Sortear um date</button></a>`; })()}
@@ -1292,7 +1464,7 @@ function vHome() {
     ${onThisDay.length ? `<div class="sec"><div><span class="eyebrow">Neste dia</span><h2>Lembra disso?</h2></div></div><div class="grid g3">${onThisDay.map(o => `<a class="entry" href="${o.href}" style="text-decoration:none">${o.ph ? `<div class="ph" style="aspect-ratio:4/3;border-radius:0">${img(o.ph.id || o.ph)}</div>` : ''}<div class="body"><span class="eyebrow">há ${plural(new Date().getFullYear() - toDate(o.when).getFullYear(), 'ano', 'anos')}</span><h3>${esc(o.title)}</h3></div></a>`).join('')}</div>` : ''}
     <div class="sec"><div><span class="eyebrow">Diário</span><h2>Últimos registros</h2></div><span class="sp"></span><a class="pill" href="#/diario">ver tudo</a></div>
     ${recent.length ? `<div class="grid g3">${recent.map(entryCard).join('')}</div>` : `<div class="empty"><b>Nenhum registro ainda</b>Um café, um pôr do sol, um domingo qualquer: tudo vale.</div>`}
-    <div class="sec"><div><span class="eyebrow">Viagens</span><h2>Nossas viagens</h2></div><span class="sp"></span><a class="pill" href="#/mapa">${IC.map} mapa de tudo</a><a class="pill" href="#/viagens">ver todas</a></div>
+    <div class="sec"><div><span class="eyebrow">Viagens</span><h2>Nossas viagens</h2></div><span class="sp"></span><a class="pill hide-desk" href="#/musicas">${IC.music} músicas</a><a class="pill" href="#/mapa">${IC.map} mapa de tudo</a><a class="pill" href="#/viagens">ver todas</a></div>
     ${LIB.trips.length ? `<div class="grid g2">${LIB.trips.slice().sort((a, b) => (tripRange(b)[0] || '9').localeCompare(tripRange(a)[0] || '9')).slice(0, 4).map(tripCard).join('')}</div>` : `<div class="empty"><b>Nenhuma viagem ainda</b>Comece pelo destino e as datas; o resto a gente preenche aos poucos.</div>`}
   </div>`;
 }
@@ -1877,6 +2049,7 @@ function searchResults(s) {
     t.places.forEach(p => { if (has(p.name, p.notes, p.loc && p.loc.label)) out.push([`#/viagem/${t.id}/lugares`, `${t.title} · ${PTYPE[p.type] ? PTYPE[p.type][0] : 'lugar'}`, p.name]); });
     t.expenses.forEach(x => { if (has(x.label)) out.push([`#/viagem/${t.id}/financeiro`, `${t.title} · gasto`, `${x.label} · ${brl(x.valor)}`]); }); });
   ALBUM.forEach(([L, , ideas]) => ideas.forEach((_, i) => { const it = abIdea(L, i); const s = albumState().slots[abKey(L, i)] || {}; if (has(it.title, it.desc, s.note, abComments('slot:' + abKey(L, i)).map(c => c.text).join(' '), abComments('page:' + L).map(c => c.text).join(' '))) out.push([`#/album/${L}`, `Álbum · letra ${L}${s.done ? ' · colada ✓' : ''}`, it.title]); }));
+  (LIB.events || []).forEach(x => { if (has(x.title, x.note, x.place && x.place.label)) out.push([`#/agenda/${x.date.slice(0, 7)}`, `Agenda · ${fmtDate(x.date)}`, x.title]); });
   LIB.songs.forEach(x => { if (has(x.title, x.artist, x.why, x.lyrics, x.moment)) out.push(['#/musicas', 'Música', `${x.title}${x.artist ? ' · ' + x.artist : ''}`]); });
   return out.length ? out.slice(0, 80).map(([h, s1, s2]) => `<a href="${h}"><small>${esc(s1)}</small>${esc(s2)}</a>`).join('') : '<p class="muted" style="padding:14px">Nada encontrado.</p>';
 }
@@ -1888,7 +2061,7 @@ function vAjustes() {
   const [A, B] = coupleNames(); const pend = cloud.pending().length;
   return `<div class="wrap"><div class="sec"><div><span class="eyebrow">Ajustes</span><h2>Do nosso jeito</h2></div></div>
   <div class="grid g2">
-    <div class="card"><h3 style="font-size:22px">O casal</h3><p class="muted" style="margin-top:6px">${esc(A)} &amp; ${esc(B)}${LIB.couple.since ? `<br>juntos desde ${fmtDate(LIB.couple.since)}` : ''}${LIB.couple.dating ? `<br>namorando desde ${fmtDate(LIB.couple.dating)}` : ''}${LIB.couple.bdA ? `<br>🎂 ${esc(A)}: ${fmtDate(LIB.couple.bdA, { day: 'numeric', month: 'long' })}` : ''}${LIB.couple.bdB ? ` · ${esc(B)}: ${fmtDate(LIB.couple.bdB, { day: 'numeric', month: 'long' })}` : ''}</p><button class="btn edit-only" data-act="couple">${IC.edit} Editar nomes, data e capa</button></div>
+    <div class="card"><h3 style="font-size:22px">O casal</h3><p class="muted" style="margin-top:6px">${esc(A)} &amp; ${esc(B)}${LIB.couple.since ? `<br>juntos desde ${fmtDate(LIB.couple.since)}` : ''}${LIB.couple.proposal ? `<br>pedido de namoro em ${fmtDate(LIB.couple.proposal)}` : ''}${LIB.couple.dating ? `<br>mesversário todo dia ${+LIB.couple.dating.slice(8)}` : ''}${LIB.couple.bdA ? `<br>🎂 ${esc(A)}: ${fmtDate(LIB.couple.bdA, { day: 'numeric', month: 'long' })}` : ''}${LIB.couple.bdB ? ` · ${esc(B)}: ${fmtDate(LIB.couple.bdB, { day: 'numeric', month: 'long' })}` : ''}</p><button class="btn edit-only" data-act="couple">${IC.edit} Editar nomes, data e capa</button></div>
     <div class="card"><h3 style="font-size:22px">Nuvem</h3><p class="muted" style="margin-top:6px">${cloud.canWrite() ? `Conectado ao repositório <b>${esc(cloud.owner)}/${esc(cloud.repo)}</b>. ${cloud.msg ? esc(cloud.msg) + '.' : ''}${pend ? ` ${plural(pend, 'arquivo esperando', 'arquivos esperando')} envio.` : ''}` : READONLY ? 'Você está vendo. Para editar, conecte a sua chave.' : 'Não conectado: tudo fica só neste aparelho até conectar.'}</p><div class="row"><button class="btn primary" data-act="cloudset">${IC.cloud} ${cloud.canWrite() ? 'Trocar chave' : 'Conectar'}</button>${cloud.canWrite() ? `<button class="btn ghost" data-act="uploadall">${IC.ul} Enviar tudo agora</button>` : ''}</div></div>
   </div>
   <div class="sec edit-only"><div><span class="eyebrow">Tema</span><h2>Cores do site</h2></div></div>
@@ -1896,21 +2069,22 @@ function vAjustes() {
   <div class="sec"><div><span class="eyebrow">Backup</span><h2>Uma cópia de tudo</h2></div></div>
   <div class="card"><p>Gera um arquivo com todos os registros, viagens, músicas e <b>todos os arquivos</b> (fotos, ingressos). Guarde no Drive ou no computador de vez em quando.</p><div class="row"><button class="btn primary" data-act="backup">${IC.dl} Gerar backup</button><button class="btn edit-only" data-act="restore">${IC.ul} Restaurar backup</button><input type="file" id="restoreFile" accept="application/json,.json" hidden></div><p class="small muted" id="bkmsg" style="margin-top:10px">Também aceita o backup do site antigo.</p></div>
   <div class="sec edit-only"><div><span class="eyebrow">Lixeira</span><h2>${plural(LIB.trash.length, 'item excluído', 'itens excluídos')}</h2></div></div>
-  ${LIB.trash.length ? `<div class="card edit-only" style="padding:0">${LIB.trash.map(x => `<div class="row" style="padding:12px 16px;border-bottom:1px solid var(--line)"><span class="st">${{ entry: 'registro', trip: 'viagem', day: 'dia', item: 'programação', place: 'lugar', expense: 'gasto', song: 'música' }[x.kind] || x.kind}</span><span style="flex:1">${esc(x.label)} <span class="small muted">· ${new Date(x.at).toLocaleDateString('pt-BR')}</span></span><button class="pill" data-act="untrash" data-id="${x.id}">restaurar</button><button class="pill" data-act="purge" data-id="${x.id}">apagar de vez</button></div>`).join('')}</div>` : '<p class="muted edit-only">Vazia.</p>'}
+  ${LIB.trash.length ? `<div class="card edit-only" style="padding:0">${LIB.trash.map(x => `<div class="row" style="padding:12px 16px;border-bottom:1px solid var(--line)"><span class="st">${{ entry: 'registro', trip: 'viagem', day: 'dia', item: 'programação', place: 'lugar', expense: 'gasto', song: 'música', event: 'data da agenda' }[x.kind] || x.kind}</span><span style="flex:1">${esc(x.label)} <span class="small muted">· ${new Date(x.at).toLocaleDateString('pt-BR')}</span></span><button class="pill" data-act="untrash" data-id="${x.id}">restaurar</button><button class="pill" data-act="purge" data-id="${x.id}">apagar de vez</button></div>`).join('')}</div>` : '<p class="muted edit-only">Vazia.</p>'}
   <div class="card" style="margin-top:34px;background:var(--paper-2)"><b>Sobre privacidade</b><p class="small" style="margin-top:6px">O site fica no GitHub Pages. Quem tiver o link consegue ver o que está salvo (só quem tem a chave consegue editar). Evite guardar aqui documentos com CPF, senhas, códigos de reserva ou o endereço de casa.</p></div>
   </div>`;
 }
 function editCouple() {
   const [A, B] = coupleNames(); const data = { ...LIB.couple, cover: LIB.couple.coverId ? [{ id: LIB.couple.coverId, kind: 'image' }] : [] };
   form({ title: 'O casal', data, fields: [{ k: 'names', label: 'Nomes', ph: 'Isabela & Lucas', hint: 'Separe com &' },
-    { type: 'row', fields: [{ k: 'since', label: 'Juntos desde', type: 'date' }, { k: 'dating', label: 'Namorando desde (o pedido)', type: 'date' }] },
+    { k: 'since', label: 'Juntos desde', type: 'date' },
+    { type: 'row', fields: [{ k: 'proposal', label: 'Dia do pedido de namoro', type: 'date' }, { k: 'dating', label: 'Namoro conta a partir de', type: 'date', hint: 'o mesversário cai todo mês nesse dia' }] },
     { type: 'row', fields: [{ k: 'bdA', label: `Aniversário de ${A}`, type: 'date' }, { k: 'bdB', label: `Aniversário de ${B}`, type: 'date' }] },
     { k: 'cover', label: 'Foto de capa do início', type: 'media', accept: 'image/*,.heic,.heif' }],
-    onSave: o => { Object.assign(LIB.couple, { names: o.names || 'Nós dois', since: o.since, dating: o.dating, bdA: o.bdA, bdB: o.bdB, coverId: (o.cover || []).find(m => m.kind === 'image')?.id || '' }); save(); render(); } });
+    onSave: o => { Object.assign(LIB.couple, { names: o.names || 'Nós dois', since: o.since, proposal: o.proposal, dating: o.dating, bdA: o.bdA, bdB: o.bdB, coverId: (o.cover || []).find(m => m.kind === 'image')?.id || '' }); save(); render(); } });
 }
 function untrash(id) {
   const x = LIB.trash.find(z => z.id === id); if (!x) return; const t = x.ctx.trip && findTrip(x.ctx.trip);
-  const ok = { entry: () => LIB.entries.push(x.data), trip: () => LIB.trips.push(normLib({ trips: [x.data] }).trips[0]), song: () => LIB.songs.push(x.data), day: () => t && t.days.push(x.data), place: () => t && t.places.push(x.data), expense: () => t && t.expenses.push(x.data), item: () => { if (!t) return false; const d = t.days.find(d => d.id === x.ctx.day) || t.days[0]; if (!d) return false; d.items.push(x.data); } }[x.kind];
+  const ok = { entry: () => LIB.entries.push(x.data), trip: () => LIB.trips.push(normLib({ trips: [x.data] }).trips[0]), song: () => LIB.songs.push(x.data), event: () => (LIB.events = LIB.events || []).push(x.data), day: () => t && t.days.push(x.data), place: () => t && t.places.push(x.data), expense: () => t && t.expenses.push(x.data), item: () => { if (!t) return false; const d = t.days.find(d => d.id === x.ctx.day) || t.days[0]; if (!d) return false; d.items.push(x.data); } }[x.kind];
   if (!ok || ok() === false || (['day', 'place', 'expense'].includes(x.kind) && !t)) { toast('Não dá para restaurar: a viagem dele foi excluída. Restaure a viagem primeiro.'); return; }
   LIB.trash = LIB.trash.filter(z => z !== x); save(); render(); toast('Restaurado');
 }
@@ -1992,11 +2166,14 @@ async function boot() {
   const remote = await cloud.pull();
   if (remote && (!local || (remote.updatedAt || 0) > (local.updatedAt || 0) || !cloud.canWrite() && cloud.onGH)) LIB = normLib(migrate(remote));
   else LIB = normLib(migrate(local || blankLib()));
+  if (!Array.isArray(LIB.events)) LIB.events = [];
+  if (LIB.couple.dating === '2026-03-14' && !LIB.couple.proposal) { LIB.couple.proposal = '2026-03-14'; LIB._mig = 1; }
   READONLY = cloud.onGH && !cloud.canWrite() && !!remote;
   if (cloud.canWrite()) { cloud.setState('ok', 'conectado'); if (local && remote && (local.updatedAt || 0) > (remote.updatedAt || 0)) cloud.pushData(); else if (cloud.pending().length) cloud.enqueue(() => cloud.flushMedia().then(() => cloud.setState('ok', 'tudo salvo na nuvem'))); }
   else cloud.setState('off', READONLY ? 'modo visualização' : 'só neste aparelho');
   if (!READONLY) store.put('kv', 'lib', LIB).catch(() => { });
   applyTheme(); banner(); render();
+  if (LIB._mig && !READONLY) { delete LIB._mig; save(); }
 }
 boot();
 
